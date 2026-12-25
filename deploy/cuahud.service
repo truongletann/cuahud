@@ -1,15 +1,15 @@
 [Unit]
-Description=Hermes HUD USB screen
+Description=CuaHUD USB screen
 Wants=network-online.target
 After=network-online.target tailscaled.service
 
 [Service]
 Type=simple
-User=hermes-hud
+User=cuahud
 SupplementaryGroups=dialout
-WorkingDirectory=/opt/hermes-hud/current
-Environment=HERMES_HUD_HOME=/opt/hermes-hud
-ExecStart="/opt/hermes-hud/current/.venv/bin/python" -u main.py
+WorkingDirectory=/opt/cuahud/current
+Environment=CUAHUD_HOME=/opt/cuahud
+ExecStart="/opt/cuahud/current/.venv/bin/python" -u main.py
 UMask=0077
 NoNewPrivileges=true
 Restart=always

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cài hoặc nâng cấp Hermes HUD:  curl -fsSL https://hud.core47.xyz/cai.sh | sudo bash
+# Cài hoặc nâng cấp CuaHUD:  curl -fsSL https://hud.core47.xyz/cai.sh | sudo bash
 # Chỉ cài gói phát hành đã ký bằng khoá nhúng dưới đây.
 set -euo pipefail
 
@@ -22,10 +22,10 @@ main() {
     apt-get update -qq </dev/null
     apt-get install -y -qq python3 python3-venv openssl curl ca-certificates </dev/null >/dev/null
 
-    if ! id hermes-hud >/dev/null 2>&1; then
-        useradd --system --user-group --home-dir /opt/hermes-hud --shell /usr/sbin/nologin hermes-hud
+    if ! id cuahud >/dev/null 2>&1; then
+        useradd --system --user-group --home-dir /opt/cuahud --shell /usr/sbin/nologin cuahud
     fi
-    usermod -aG dialout hermes-hud
+    usermod -aG dialout cuahud
 
     work="$(mktemp -d)"
     # shellcheck disable=SC2064
@@ -49,7 +49,7 @@ version, sha, sig, url = (release[key] for key in ("version", "sha256", "sig", "
 assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
 assert re.fullmatch(r"[0-9a-f]{64}", sha)
 assert re.fullmatch(r"[A-Za-z0-9+/=]{1,200}", sig)
-assert url == f"/releases/hermes-hud-{version}.tar.gz"
+assert url == f"/releases/cuahud-{version}.tar.gz"
 print(version, sha, sig, url)
 PY
     )
@@ -64,10 +64,10 @@ PY
         { echo "Chữ ký gói không hợp lệ. Không cài." >&2; exit 1; }
 
     tar -xzf "$work/package.tar.gz" -C "$work" --no-same-owner
-    mkdir -p "$prefix/etc/hermes-hud"
-    install -m 0644 "$work/release.pub" "$prefix/etc/hermes-hud/release.pub"
-    bash "$work/hermes-hud-$version/deploy/install-release.sh" "$work/hermes-hud-$version" "$version" </dev/null
-    echo "Mở http://<IP-máy-này>:8765/settings; mật khẩu là WEB_PASSWORD trong /opt/hermes-hud/.env"
+    mkdir -p "$prefix/etc/cuahud"
+    install -m 0644 "$work/release.pub" "$prefix/etc/cuahud/release.pub"
+    bash "$work/cuahud-$version/deploy/install-release.sh" "$work/cuahud-$version" "$version" </dev/null
+    echo "Mở http://<IP-máy-này>:8765/settings; mật khẩu là WEB_PASSWORD trong /opt/cuahud/.env"
 }
 
 # Everything runs from a function so a half-downloaded script does nothing.

@@ -1,0 +1,7 @@
+[Unit]
+Description=Install a signed CuaHUD update
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/cuahud/apply-update.sh
+TimeoutStartSec=900

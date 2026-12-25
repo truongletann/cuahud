@@ -12,7 +12,7 @@ class HubClient:
     def __init__(self, base_url: str, session: requests.Session | None = None):
         self.base = base_url.rstrip("/")
         self.session = session or requests.Session()
-        self.session.headers["User-Agent"] = f"hermes-hud/{__version__}"
+        self.session.headers["User-Agent"] = f"cuahud/{__version__}"
 
     def _json(self, method: str, path: str, *, token: str | None = None, **kwargs) -> tuple[int, dict]:
         headers = {"Authorization": f"Bearer {token}"} if token else {}

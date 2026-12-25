@@ -26,8 +26,8 @@ fi
 
 out="${HUD_DIST:-$root/dist}"
 mkdir -p "$out"
-name="hermes-hud-$version.tar.gz"
-git archive --format=tar.gz --prefix="hermes-hud-$version/" -o "$out/$name" HEAD
+name="cuahud-$version.tar.gz"
+git archive --format=tar.gz --prefix="cuahud-$version/" -o "$out/$name" HEAD
 openssl pkeyutl -sign -rawin -inkey "$key" -in "$out/$name" -out "$out/$name.sig"
 sha="$(sha256sum "$out/$name" | cut -d' ' -f1)"
 sig="$(base64 -w0 "$out/$name.sig")"

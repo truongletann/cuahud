@@ -67,7 +67,7 @@ def create_api(settings: Settings, state: State, renderer: Renderer, local: Loca
             matches_password = secrets.compare_digest(credentials.password.encode(), expected_password)
             if matches_name and matches_password:
                 return
-        raise HTTPException(401, "Login required", headers={"WWW-Authenticate": 'Basic realm="Hermes HUD"'})
+        raise HTTPException(401, "Login required", headers={"WWW-Authenticate": 'Basic realm="CuaHUD"'})
 
     def settings_write(request: Request) -> None:
         if request.headers.get("x-settings-request") != "1":

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Root side of an update (started by hermes-hud-update.path). The agent only
+# Root side of an update (started by cuahud-update.path). The agent only
 # asks; nothing it wrote is trusted until the signature checks out here.
 set -euo pipefail
 
@@ -56,13 +56,13 @@ if [[ "$(current_release)" == "releases/$version" ]]; then
 fi
 
 # The file name comes from the validated version, never from the request.
-as_agent head -c "$max_bytes" -- "$update/staging/hermes-hud-$version.tar.gz" >"$work/package.tar.gz" || fail bad_request
+as_agent head -c "$max_bytes" -- "$update/staging/cuahud-$version.tar.gz" >"$work/package.tar.gz" || fail bad_request
 printf '%s  %s\n' "$sha" "$work/package.tar.gz" | sha256sum -c --status || fail bad_hash
 printf '%s' "$sig" | base64 -d >"$work/package.sig" || fail bad_signature
 openssl pkeyutl -verify -pubin -inkey "$ETC/release.pub" -rawin \
     -in "$work/package.tar.gz" -sigfile "$work/package.sig" >/dev/null 2>&1 || fail bad_signature
 
-python3 -I - "$work/package.tar.gz" "$work/unpacked" "hermes-hud-$version" <<'PY' || fail bad_archive
+python3 -I - "$work/package.tar.gz" "$work/unpacked" "cuahud-$version" <<'PY' || fail bad_archive
 import posixpath
 import sys
 import tarfile
@@ -93,7 +93,7 @@ with tarfile.open(archive, "r:gz") as tar:
     tar.extractall(target, members=members)
 PY
 
-source_dir="$work/unpacked/hermes-hud-$version"
+source_dir="$work/unpacked/cuahud-$version"
 [[ -f "$source_dir/main.py" && -f "$source_dir/deploy/lib.sh" ]] || fail bad_archive
 
 previous="$(current_release)"

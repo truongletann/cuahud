@@ -1,4 +1,4 @@
-# Hermes HUD
+# CuaHUD
 
 Dashboard cho máy Linux nhỏ (Intel N100, Ubuntu Server 24.04) và màn hình USB Turzx 3,5″. Pillow dựng ảnh trong bộ nhớ. FastAPI nhận trạng thái từ Hermes Agent và phục vụ một trang cài đặt trên mạng LAN. Máy chạy độc lập được; muốn chỉnh từ xa thì ghép với [hud.core47.xyz](https://hud.core47.xyz).
 
@@ -10,12 +10,12 @@ Cắm màn hình USB rồi chạy trên máy đó:
 curl -fsSL https://hud.core47.xyz/cai.sh | sudo bash
 ```
 
-Script tạo người dùng hệ thống `hermes-hud`, tải bản phát hành mới nhất, kiểm tra chữ ký ed25519 bằng khóa nhúng sẵn rồi mới cài vào `/opt/hermes-hud`. Lần cài đầu, file `.env` được tạo với hai khóa ngẫu nhiên. Máy đã cài bản cũ (`turzx-custom.service`) được chuyển sang bố cục mới, giữ nguyên `.env` và giao diện đã lưu.
+Script tạo người dùng hệ thống `cuahud`, tải bản phát hành mới nhất, kiểm tra chữ ký ed25519 bằng khóa nhúng sẵn rồi mới cài vào `/opt/cuahud`. Lần cài đầu, file `.env` được tạo với hai khóa ngẫu nhiên. Máy đã cài bản cũ (`hermes-hud.service` hoặc `turzx-custom.service`) được tự động chuyển sang bố cục mới, giữ nguyên `.env` và dữ liệu đã lưu.
 
 ```sh
-systemctl status hermes-hud
-journalctl -u hermes-hud -f
-sudoedit /opt/hermes-hud/.env && sudo systemctl restart hermes-hud
+systemctl status cuahud
+journalctl -u cuahud -f
+sudoedit /opt/cuahud/.env && sudo systemctl restart cuahud
 ```
 
 Giữ `SCREEN_REVISION=A` cho Turzx 3,5″ revision A. Chọn `ORIENTATION=LANDSCAPE` nếu muốn xoay ngang. Khi N100, VPS, PC và điện thoại cùng tailnet, đặt `API_HOST` thành địa chỉ IPv4 từ `tailscale ip -4` để chỉ lắng nghe ở địa chỉ Tailscale.
@@ -53,10 +53,10 @@ Từ VPS trong cùng tailnet, thay địa chỉ N100 và dùng giá trị `API_K
 
 ```sh
 N100_URL='http://100.x.y.z:8765'
-HERMES_HUD_API_KEY='thay-bang-API_KEY-tu-N100'
+CUAHUD_API_KEY='thay-bang-API_KEY-tu-N100'
 
 curl --fail-with-body -sS "$N100_URL/api/status" \
-  -H "X-API-Key: $HERMES_HUD_API_KEY" \
+  -H "X-API-Key: $CUAHUD_API_KEY" \
   -H 'Content-Type: application/json' \
   --data '{"state":"RUNNING","task":"Đang kiểm tra kết quả sao lưu","meta":{"vps":"CX33","tasks":12}}'
 ```
@@ -64,10 +64,10 @@ curl --fail-with-body -sS "$N100_URL/api/status" \
 Các giá trị `state` gồm `IDLE`, `RUNNING`, `THINKING`, `ERROR` và `OFFLINE`. `meta` nhận giá trị dạng chuỗi, số hoặc boolean. Sau một thời hạn không nhận heartbeat, ứng dụng hiển thị `STALE`. Sau hai thời hạn, ứng dụng hiển thị `OFFLINE`. Một trạng thái mới sẽ cập nhật ngay.
 
 ```sh
-curl --fail-with-body -sS "$N100_URL/health" -H "X-API-Key: $HERMES_HUD_API_KEY"
+curl --fail-with-body -sS "$N100_URL/health" -H "X-API-Key: $CUAHUD_API_KEY"
 
 curl --fail-with-body -sS "$N100_URL/api/screen/brightness" \
-  -H "X-API-Key: $HERMES_HUD_API_KEY" \
+  -H "X-API-Key: $CUAHUD_API_KEY" \
   -H 'Content-Type: application/json' \
   --data '{"brightness":50,"power":true}'
 ```

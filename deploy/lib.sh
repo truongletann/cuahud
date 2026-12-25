@@ -4,18 +4,18 @@
 # shellcheck disable=SC2034  # variables are used by the scripts that source this
 
 PREFIX="${HUD_PREFIX:-}"
-BASE="$PREFIX/opt/hermes-hud"
-ETC="$PREFIX/etc/hermes-hud"
-LIBDIR="$PREFIX/usr/local/lib/hermes-hud"
+BASE="$PREFIX/opt/cuahud"
+ETC="$PREFIX/etc/cuahud"
+LIBDIR="$PREFIX/usr/local/lib/cuahud"
 UNITS="$PREFIX/etc/systemd/system"
 HEALTH_SECONDS="${HUD_HEALTH_SECONDS:-60}"
-SERVICE=hermes-hud.service
+SERVICE=cuahud.service
 
 # Anything under data/ belongs to the agent: touch it as that user, so a
 # planted symlink can never make root read or write somewhere else.
 as_agent() {
     if (( EUID == 0 )) && [[ -z "$PREFIX" ]]; then
-        runuser -u hermes-hud -- "$@"
+        runuser -u cuahud -- "$@"
     else
         "$@"
     fi

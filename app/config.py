@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file_encoding="utf-8")
 
-    hermes_hud_home: Path = ROOT  # installed layout: /opt/hermes-hud
+    cuahud_home: Path = ROOT  # installed layout: /opt/cuahud
     hub_url: str = "https://hud.core47.xyz"
     hub_enabled: bool = True
     device_name: str = Field(default_factory=lambda: socket.gethostname()[:32])
@@ -49,5 +49,6 @@ class Settings(BaseSettings):
 
 
 def load_settings() -> Settings:
-    """.env lives next to the data: the checkout, or HERMES_HUD_HOME when installed."""
-    return Settings(_env_file=Path(os.environ.get("HERMES_HUD_HOME") or ROOT) / ".env")
+    """.env lives next to the data: the checkout, or CUAHUD_HOME when installed."""
+    home = os.environ.get("CUAHUD_HOME") or os.environ.get("HERMES_HUD_HOME")
+    return Settings(_env_file=Path(home or ROOT) / ".env")

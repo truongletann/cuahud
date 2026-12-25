@@ -87,7 +87,7 @@ class Updater:
         version, url = release.get("version"), release.get("url")
         if not isinstance(version, str) or not VERSION.fullmatch(version):
             return "bad_version"
-        name = f"hermes-hud-{version}.tar.gz"
+        name = f"cuahud-{version}.tar.gz"
         if url != f"/releases/{name}":
             return "bad_url"
         content = self.client.download(url, MAX_PACKAGE)

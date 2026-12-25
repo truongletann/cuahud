@@ -35,6 +35,21 @@ fi
 
 mkdir -p "$BASE/releases" "$BASE/data"
 
+# Old install under /opt/hermes-hud: bring .env and data (pairing, theme, assets) along.
+old_hud="$PREFIX/opt/hermes-hud"
+if [[ -d "$old_hud" && "$old_hud" != "$BASE" ]]; then
+    if [[ ! -e "$BASE/.env" && -f "$old_hud/.env" ]]; then
+        install -m 0640 "$old_hud/.env" "$BASE/.env"
+    fi
+    if [[ -d "$old_hud/data" && -z "$(ls -A "$BASE/data" 2>/dev/null || true)" ]]; then
+        for entry in "$old_hud/data"/* "$old_hud/data"/.[!.]*; do
+            [[ -e "$entry" ]] || continue
+            [[ "${entry##*/}" == "update" ]] && continue
+            cp -a -- "$entry" "$BASE/data/"
+        done
+    fi
+fi
+
 # Old install somewhere else (cloned by hand): bring its settings along.
 if [[ -n "$legacy_home" && "$PREFIX$legacy_home" != "$BASE" && -d "$PREFIX$legacy_home" ]]; then
     if [[ ! -e "$BASE/.env" && -f "$PREFIX$legacy_home/.env" ]]; then
@@ -71,8 +86,8 @@ fi
 chmod 0640 "$BASE/.env"
 if [[ -z "$PREFIX" ]]; then
     chown -R root:root "$BASE/releases"
-    chown root:hermes-hud "$BASE/.env"
-    chown -R hermes-hud:hermes-hud "$BASE/data"
+    chown root:cuahud "$BASE/.env"
+    chown -R cuahud:cuahud "$BASE/data"
 fi
 chmod 0700 "$BASE/data"
 
@@ -81,17 +96,22 @@ if [[ -f "$legacy_unit" ]]; then
     systemctl disable --now turzx-custom.service || true
     rm -f -- "$legacy_unit"
 fi
+if [[ -f "$UNITS/hermes-hud.service" || -f "$UNITS/hermes-hud-update.path" ]]; then
+    systemctl disable --now hermes-hud-update.path hermes-hud-update.service hermes-hud.service || true
+    rm -f -- "$UNITS/hermes-hud.service" "$UNITS/hermes-hud-update.path" "$UNITS/hermes-hud-update.service"
+    rm -rf -- "$PREFIX/usr/local/lib/hermes-hud"
+fi
 
 previous="$(current_release)"
 swap_current "releases/$version"
 install_root_copies "$target"
 mkdir -p "$UNITS"
-install -m 0644 "$target/deploy/$SERVICE" "$target/deploy/hermes-hud-update.path" \
-    "$target/deploy/hermes-hud-update.service" "$UNITS/"
+install -m 0644 "$target/deploy/$SERVICE" "$target/deploy/cuahud-update.path" \
+    "$target/deploy/cuahud-update.service" "$UNITS/"
 systemctl daemon-reload
-systemctl enable "$SERVICE" hermes-hud-update.path
+systemctl enable "$SERVICE" cuahud-update.path
 systemctl restart "$SERVICE"
-systemctl start hermes-hud-update.path
+systemctl start cuahud-update.path
 
 if ! wait_healthy "$version"; then
     echo "Dịch vụ không lên với bản $version." >&2
@@ -103,4 +123,4 @@ if ! wait_healthy "$version"; then
     exit 1
 fi
 prune_releases
-echo "Đã cài Hermes HUD $version."
+echo "Đã cài CuaHUD $version."

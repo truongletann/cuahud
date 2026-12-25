@@ -29,7 +29,7 @@ class Client:
 def release(version="2.1.0", **extra):
     return {"version": version, "sha256": hashlib.sha256(PACKAGE).hexdigest(),
             "sig": base64.b64encode(KEY.sign(PACKAGE)).decode(),
-            "url": f"/releases/hermes-hud-{version}.tar.gz", **extra}
+            "url": f"/releases/cuahud-{version}.tar.gz", **extra}
 
 
 def make(tmp_path, now=NOON):

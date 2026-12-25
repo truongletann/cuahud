@@ -25,7 +25,7 @@ from app.store import Store
 from app.telemetry import Collector, telemetry_payload
 from app.weather import Weather
 
-log = logging.getLogger("hermes_hud")
+log = logging.getLogger("cuahud")
 
 
 def timestamp() -> str:
@@ -51,8 +51,8 @@ def watch_weather(weather: Weather, state: State, renderer: Renderer, stop: Even
 
 def run(settings: Settings) -> int:
     font("mono", 12)
-    theme_path = settings.hermes_hud_home / settings.theme_path
-    store = Store(settings.hermes_hud_home)
+    theme_path = settings.cuahud_home / settings.theme_path
+    store = Store(settings.cuahud_home)
     state = State(settings.brightness, name=settings.device_name)
     renderer = Renderer(settings.orientation, settings.frame_size, settings.heartbeat_timeout,
                         AssetStore(store.assets_dir))

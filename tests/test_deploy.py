@@ -35,7 +35,7 @@ exec {sys.executable} "$@"''',
     "curl": '''out=""; url=""
 while (( $# )); do case "$1" in -o) out="$2"; shift ;; -H) shift ;; --max-time) shift ;; http*) url="$1" ;; esac; shift; done
 case "$url" in
-  */health) cat >/dev/null; cur="$HUD_PREFIX/opt/hermes-hud/current"
+  */health) cat >/dev/null; cur="$HUD_PREFIX/opt/cuahud/current"
     [[ -f "$cur/sick" ]] && exit 22
     printf '{"status": "ok", "version": "%s"}' "$(basename "$(readlink "$cur")")" ;;
   *) cp "$STUB_HUB/${url##*/}" "$out" ;;
@@ -52,7 +52,7 @@ def package(directory: Path, version: str, extra: dict | None = None) -> bytes:
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
         for name, content in files.items():
-            info = tarfile.TarInfo(name if name.startswith("..") else f"hermes-hud-{version}/{name}")
+            info = tarfile.TarInfo(name if name.startswith("..") else f"cuahud-{version}/{name}")
             info.size, info.mode = len(content), 0o755
             tar.addfile(info, io.BytesIO(content))
     return buffer.getvalue()
@@ -75,12 +75,12 @@ class Machine:
         self.env = {"PATH": f"{self.bin}:/usr/bin:/bin", "HUD_PREFIX": str(self.prefix), "STUB_HUB": str(self.hub),
                     "STUB_LOG": str(self.log), "HUD_HUB": "http://hub.test", "HUD_PUBKEY_FILE": str(tmp / "pub.pem"),
                     "HUD_HEALTH_SECONDS": "1", "HOME": str(tmp)}
-        self.base = self.prefix / "opt" / "hermes-hud"
+        self.base = self.prefix / "opt" / "cuahud"
 
     def publish(self, version: str, content: bytes, **override):
-        manifest = {"version": version, "url": f"/releases/hermes-hud-{version}.tar.gz", **signed(content), **override}
+        manifest = {"version": version, "url": f"/releases/cuahud-{version}.tar.gz", **signed(content), **override}
         (self.hub / "latest").write_text(json.dumps(manifest))
-        (self.hub / f"hermes-hud-{version}.tar.gz").write_bytes(content)
+        (self.hub / f"cuahud-{version}.tar.gz").write_bytes(content)
 
     def run(self, script: Path):
         return subprocess.run(["bash", str(script)], env=self.env, capture_output=True, text=True, timeout=60)
@@ -94,12 +94,12 @@ class Machine:
     def request(self, release: str, content: bytes, **override):
         staging = self.base / "data" / "update" / "staging"
         staging.mkdir(parents=True, exist_ok=True)
-        (staging / f"hermes-hud-{release}.tar.gz").write_bytes(content)
-        body = {"version": release, "file": f"staging/hermes-hud-{release}.tar.gz", **signed(content), **override}
+        (staging / f"cuahud-{release}.tar.gz").write_bytes(content)
+        body = {"version": release, "file": f"staging/cuahud-{release}.tar.gz", **signed(content), **override}
         (self.base / "data" / "update" / "request.json").write_text(json.dumps(body))
 
     def update(self):
-        result = self.run(self.prefix / "usr" / "local" / "lib" / "hermes-hud" / "apply-update.sh")
+        result = self.run(self.prefix / "usr" / "local" / "lib" / "cuahud" / "apply-update.sh")
         outcome = json.loads((self.base / "data" / "update" / "result.json").read_text())
         assert not (self.base / "data" / "update" / "request.json").exists()
         return result, outcome
@@ -118,9 +118,29 @@ def test_fresh_install(machine):
     assert machine.current() == "releases/2.0.0"
     env = (machine.base / ".env").read_text()
     assert "API_KEY=\n" not in env and "WEB_PASSWORD=\n" not in env
-    assert (machine.prefix / "etc" / "hermes-hud" / "release.pub").read_bytes() == PUBLIC
-    assert (machine.prefix / "etc" / "systemd" / "system" / "hermes-hud-update.path").is_file()
-    assert "restart hermes-hud.service" in machine.log.read_text()
+    assert (machine.prefix / "etc" / "cuahud" / "release.pub").read_bytes() == PUBLIC
+    assert (machine.prefix / "etc" / "systemd" / "system" / "cuahud-update.path").is_file()
+    assert "restart cuahud.service" in machine.log.read_text()
+
+
+def test_migrates_from_hermes_hud(machine):
+    old = machine.prefix / "opt" / "hermes-hud"
+    (old / "data" / "update").mkdir(parents=True)
+    (old / ".env").write_text("API_KEY=old-hud-key-123456\n")
+    (old / "data" / "device.json").write_text('{"id": "dev-1"}')
+    (old / "data" / "update" / "request.json").write_text('{"version": "2.0.5"}')
+    units = machine.prefix / "etc" / "systemd" / "system"
+    units.mkdir(parents=True)
+    (units / "hermes-hud.service").write_text("[Unit]\n")
+    (units / "hermes-hud-update.path").write_text("[Path]\n")
+    (units / "hermes-hud-update.service").write_text("[Service]\n")
+    machine.install("2.1.0")
+    assert "old-hud-key-123456" in (machine.base / ".env").read_text()
+    assert json.loads((machine.base / "data" / "device.json").read_text()) == {"id": "dev-1"}
+    assert not (machine.base / "data" / "update" / "request.json").exists()
+    assert not (units / "hermes-hud.service").exists()
+    assert not (units / "hermes-hud-update.path").exists()
+    assert "disable --now hermes-hud-update.path hermes-hud-update.service hermes-hud.service" in machine.log.read_text()
 
 
 def test_upgrades_the_old_layout_in_place(machine):
@@ -131,7 +151,7 @@ def test_upgrades_the_old_layout_in_place(machine):
     (machine.base / "data" / "theme.json").write_text('{"accent": "#FF0000"}')
     units = machine.prefix / "etc" / "systemd" / "system"
     units.mkdir(parents=True)
-    (units / "turzx-custom.service").write_text("WorkingDirectory=/opt/hermes-hud\n")
+    (units / "turzx-custom.service").write_text("WorkingDirectory=/opt/cuahud\n")
     machine.install()
     assert (machine.base / "releases" / "legacy" / "main.py").read_text() == "old"
     assert "keepme" in (machine.base / ".env").read_text()
@@ -203,7 +223,7 @@ def test_release_script_signs_what_it_builds(tmp_path):
     built = subprocess.run(["bash", str(ROOT / "scripts" / "release.sh"), version], env=env, capture_output=True,
                            text=True)
     assert built.returncode == 0, built.stderr
-    name = f"hermes-hud-{version}.tar.gz"
+    name = f"cuahud-{version}.tar.gz"
     manifest = json.loads((tmp_path / "dist" / f"{name}.json").read_text())
     public = serialization.load_pem_private_key(key.read_bytes(), None).public_key()
     public.verify(base64.b64decode(manifest["sig"]), (tmp_path / "dist" / name).read_bytes())
